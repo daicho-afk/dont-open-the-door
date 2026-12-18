@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>DON'T OPEN THE DOOR</title>
+<meta name="claude:search" content="DON'T OPEN THE DOOR is a first-person 3D psychological horror game in the browser. Over seven nights in an old apartment you question visitors through the peephole, check IDs, cameras and phones, record evidence in a notebook, live with the people you let in, and hide or barricade when a mimic gets inside. Dark cinematic black, grey and muted red look, English and Japanese. Similar to door-checking deduction and survival horror games.">
+<style>
+:root{--bg:#060606;--pan:rgba(12,12,12,.92);--line:#2b2726;--red:#8f2424;--red2:#c23a34;--txt:#d2ccc2;--dim:#7c756d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);overflow:hidden;font-family:"Helvetica Neue",Arial,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+button{font:inherit;color:var(--txt);background:rgba(20,19,19,.9);border:1px solid var(--line);padding:11px 14px;letter-spacing:.12em;cursor:pointer;border-radius:2px;transition:background .15s,border-color .15s,color .15s}
+button:hover,button:focus-visible{border-color:var(--red);color:#fff;outline:none}
+button:active{background:#2a1212}
+button[disabled]{opacity:.32;pointer-events:none}
+button.red{border-color:var(--red);color:#e8b7b0}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#black{position:fixed;inset:0;background:#000;opacity:1;pointer-events:none;transition:opacity 1.2s;z-index:40}
+.screen{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;overflow:auto;touch-action:pan-y}
+/* title */
+#title{justify-content:flex-end;align-items:flex-start;padding:0 7vw 9vh;background:linear-gradient(90deg,rgba(0,0,0,.82),rgba(0,0,0,.25) 60%,rgba(0,0,0,0))}
+#title h1{font-family:Georgia,"Times New Roman","Hiragino Mincho ProN","Yu Mincho",serif;font-weight:400;font-size:clamp(30px,7.2vw,76px);line-height:1.02;letter-spacing:.06em;margin:0 0 10px;color:#e6dfd4;text-shadow:0 0 28px rgba(143,36,36,.45)}
+#title h1 b{color:var(--red2);font-weight:400}
+#title .tag{font-size:clamp(11px,1.6vw,15px);letter-spacing:.3em;color:var(--dim);margin-bottom:5vh;text-transform:uppercase}
+#menu{display:flex;flex-direction:column;gap:8px;width:min(300px,78vw)}
+#menu button{text-align:left;background:transparent;border:0;border-left:2px solid transparent;padding:9px 14px;font-size:15px;letter-spacing:.28em}
+#menu button:hover,#menu button:focus-visible{border-left-color:var(--red2);background:linear-gradient(90deg,rgba(143,36,36,.25),transparent)}
+#langSw{position:absolute;top:14px;right:14px;display:flex;gap:6px}#langSw button{padding:8px 14px;font-size:13px;letter-spacing:.08em}#langSw button.on{border-color:var(--red2);color:#fff;background:#2a1010}
+#ver{position:fixed;right:12px;bottom:8px;font-size:10px;color:#4a4540;letter-spacing:.2em;z-index:51}
+/* generic sheet */
+.sheet{background:var(--pan);border:1px solid var(--line);max-width:620px;width:100%;max-height:92vh;overflow:auto;padding:22px 22px 18px;touch-action:pan-y}
+.sheet h2{font-family:Georgia,"Hiragino Mincho ProN","Yu Mincho",serif;font-weight:400;letter-spacing:.2em;font-size:19px;margin:0 0 14px;color:#e6dfd4;border-bottom:1px solid var(--line);padding-bottom:10px}
+.sheet p{line-height:1.7;font-size:14px;margin:0 0 10px;color:#bdb6ab}
+.sheet .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.sheet .row button{flex:1 1 auto}
+.sheet label{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px;letter-spacing:.12em;color:var(--dim);margin:10px 0}
+.sheet .seg{display:flex;gap:4px}
+.sheet .seg button{padding:7px 10px;font-size:12px}
+.sheet .seg button.on{border-color:var(--red2);color:#fff;background:#2a1010}
+.sheet input[type=range]{width:150px;accent-color:#8f2424}
+.ach{display:grid;grid-template-columns:1fr;gap:6px}
+.ach div{border:1px solid var(--line);padding:8px 10px;font-size:13px;color:#5d5751}
+.ach div.got{color:var(--txt);border-color:#4a2a28}
+.ach div small{display:block;color:var(--dim);font-size:11px;margin-top:2px}
+.news{font-family:"Courier New",monospace;border-left:3px solid var(--red);padding-left:12px}
+.news p{color:#d8d0c2}
+.rep{border-top:1px solid var(--line);padding:8px 0;font-size:13px;display:flex;justify-content:space-between;gap:10px}
+.rep .ok{color:#9db08f}.rep .bad{color:var(--red2)}
+/* hud */
+#hud{position:fixed;inset:0;z-index:20;pointer-events:none}
+#clock{position:absolute;left:14px;top:12px;font-size:12px;letter-spacing:.3em;color:#9a938a;text-shadow:0 0 6px #000}
+#res{position:absolute;right:14px;top:12px;font-size:10px;letter-spacing:.2em;color:#7d766e;text-align:right;text-shadow:0 0 6px #000;line-height:1.7}
+#res b{color:#b9b2a7;font-weight:400}#res .low{color:var(--red2)}
+#cross{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:rgba(220,210,200,.5)}
+#prompt{position:absolute;left:50%;top:58%;transform:translateX(-50%);font-size:13px;letter-spacing:.2em;color:#e6dfd4;background:rgba(0,0,0,.55);border:1px solid #3a3432;padding:8px 14px;pointer-events:auto;white-space:nowrap}
+#toast{position:absolute;left:50%;top:15%;transform:translateX(-50%);max-width:86vw;text-align:center;font-size:13px;letter-spacing:.14em;color:#d9d2c6;text-shadow:0 0 8px #000,0 0 2px #000;opacity:0;transition:opacity .6s}
+#sub2{position:absolute;left:50%;bottom:17%;transform:translateX(-50%);max-width:88vw;text-align:center;font-size:15px;line-height:1.6;color:#efe8dc;text-shadow:0 0 6px #000,0 0 2px #000}
+#joy{position:absolute;left:22px;bottom:26px;width:112px;height:112px;border-radius:50%;border:1px solid rgba(200,190,180,.18);background:rgba(0,0,0,.18)}
+#joy i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:rgba(200,190,180,.22)}
+.mb{position:absolute;pointer-events:auto;width:54px;height:54px;border-radius:50%;padding:0;font-size:10px;letter-spacing:.08em;background:rgba(0,0,0,.35);border-color:rgba(200,190,180,.25)}
+#bLight{right:22px;bottom:96px}#bPause{left:12px;top:38px;width:38px;height:38px}
+/* door panel */
+#door{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(0deg,rgba(0,0,0,.95) 70%,rgba(0,0,0,0));touch-action:manipulation}
+#door .in{max-width:760px;margin:0 auto}
+#dhead{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.22em;color:var(--dim);margin-bottom:6px}
+#dhead b{color:var(--red2);font-weight:400}
+#dlog{min-height:74px;max-height:26vh;overflow:auto;font-size:14px;line-height:1.55;margin-bottom:8px;touch-action:pan-y}
+#dlog div{margin-bottom:5px;color:#8d867c}#dlog div:last-child{color:#efe8dc}
+#dlog i{font-style:normal;color:var(--red2);letter-spacing:.14em;font-size:11px;margin-right:8px}
+#dlog .me{color:#6f7f8a}#dlog .sys{color:#a59a6a;font-size:12.5px}
+#dacts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#dacts button{padding:10px 4px;font-size:11.5px;letter-spacing:.06em;line-height:1.25}
+@media (max-width:640px){#dacts{grid-template-columns:repeat(2,1fr)}}
+#idcard{position:fixed;left:50%;top:9%;transform:translateX(-50%);z-index:31;background:#d9d4c6;color:#1b1a18;width:min(330px,86vw);padding:12px;border-radius:6px;box-shadow:0 8px 40px #000;display:flex;gap:12px;font-family:"Courier New",monospace;font-size:12px;line-height:1.5}
+#idcard canvas{width:84px;height:104px;background:#8a8f96;flex:none}
+#idcard b{display:block;font-size:11px;letter-spacing:.1em;border-bottom:1px solid #555;margin-bottom:4px}
+#camui{position:fixed;inset:0;z-index:30;pointer-events:none;font-family:"Courier New",monospace;color:#cfd6cf;text-shadow:0 0 4px #000}
+#camui span{position:absolute;left:16px;top:14px;font-size:13px;letter-spacing:.15em}
+#camui em{position:absolute;right:16px;top:14px;font-style:normal;color:#d33;font-size:13px;animation:bl 1s steps(2) infinite}
+#camui button{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);pointer-events:auto}
+@keyframes bl{50%{opacity:0}}
+#card{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity 1s;text-align:center;padding:20px}
+#card h3{font-family:Georgia,"Hiragino Mincho ProN","Yu Mincho",serif;font-weight:400;font-size:clamp(30px,7vw,60px);letter-spacing:.3em;margin:0;color:#e6dfd4}
+#card p{color:var(--dim);letter-spacing:.2em;font-size:13px;margin-top:14px;max-width:560px;line-height:1.8}
+#joy{position:absolute;left:22px;bottom:26px}
+.mb{position:absolute;pointer-events:auto;width:56px;height:56px;border-radius:50%;padding:0;font-size:10px;letter-spacing:.06em;background:rgba(0,0,0,.38);border-color:rgba(200,190,180,.28);touch-action:none}
+#bUse{right:20px;bottom:150px;width:72px;height:72px;font-size:11px;border-color:rgba(194,58,52,.6)}#bLight{right:104px;bottom:96px}#bRun{right:20px;bottom:76px}#bCrouch{right:104px;bottom:20px}#bNote{right:20px;bottom:20px}#bBreath{left:50%;bottom:120px;transform:translateX(-50%);width:120px;height:120px;font-size:12px;border-color:#c23a34}
+#bPause{left:12px;top:38px;width:38px;height:38px}
+#cross.t{width:8px;height:8px;margin:-4px;background:rgba(220,120,110,.7)}
+#tut{position:absolute;left:12px;top:84px;max-width:min(330px,70vw);background:rgba(0,0,0,.6);border:1px solid #3a3432;border-left:2px solid #c23a34;padding:8px 10px;pointer-events:auto;font-size:12.5px;line-height:1.5}
+#tut small{display:block;color:#8a8278;letter-spacing:.2em;font-size:10px;margin-bottom:3px}#tut button{padding:3px 8px;font-size:10px;margin-top:6px}
+#breath{position:absolute;left:50%;top:22%;transform:translateX(-50%);width:200px;text-align:center;font-size:10px;letter-spacing:.3em;color:#bbb}#breath div{height:4px;background:#2a2626;margin-top:5px}#breath i{display:block;height:100%;background:#9db0c0;width:100%}#breath.on i{background:#c23a34}
+#mark{position:fixed;inset:0;z-index:35;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:12px}
+.chk{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;margin-bottom:8px}.chk label{justify-content:flex-start!important;margin:3px 0!important;font-size:12.5px!important;color:#cfc8bd!important;letter-spacing:0!important}.chk input{accent-color:#8f2424;width:16px;height:16px;flex:none}
+@media (max-width:640px){.chk{grid-template-columns:1fr}}
+.sheet h3{font-weight:400;font-size:12px;letter-spacing:.25em;color:#a59a6a;margin:12px 0 6px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}.tabs button{padding:6px 9px;font-size:11px}.tabs button.on{border-color:#c23a34;color:#fff;background:#2a1010}
+.ent{border:1px solid #2b2726;padding:8px 10px;margin-bottom:8px;font-size:13px}.ent small{color:#7c756d}.ent .ln{margin:6px 0;color:#bdb6ab;font-size:12.5px;line-height:1.5}.ent .mk{color:#d8c88a;font-size:12px}.ent .sc{margin-top:6px;font-size:12px;color:#9a938a;display:flex;justify-content:space-between;align-items:center;gap:8px}.ent .sc button{padding:4px 8px;font-size:11px}
+.ent .ok,.ok{color:#9db08f}.ent .bad,.bad{color:#c23a34}canvas.idp{float:right;width:42px;height:52px;margin-left:8px;border:1px solid #444}.guide{font-size:11.5px!important;color:#8a8278!important}
+.bar{display:inline-block;width:140px;height:6px;background:#2a2626;vertical-align:middle}.bar i{display:block;height:100%;background:#8f2424}
+.bul{color:#e0a090!important}
+button.dim{opacity:.6}
+#sheet .row,#mark .row{position:sticky;bottom:-18px;background:rgba(12,12,12,.97);padding:8px 0 4px;margin-bottom:-4px}
+#ending h2{font-size:clamp(22px,5vw,38px);border:0;color:var(--red2);text-align:center}
+#ending .k{font-size:10px;letter-spacing:.4em;color:var(--dim);text-align:center;margin-bottom:8px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="black"></div>
+
+<div id="hud" class="hide">
+  <div id="clock"></div><div id="res"></div><div id="cross"></div>
+  <div id="prompt" class="hide"></div><div id="toast"></div><div id="sub2"></div>
+  <div id="joy" class="hide"><i></i></div>
+  <div id="tut" class="hide"><small id="tutH"></small><div id="tutT"></div><button id="tutS"></button></div>
+  <div id="breath" class="hide">BREATH<div><i id="breathBar"></i></div></div>
+  <button id="bUse" class="mb hide">USE</button><button id="bLight" class="mb hide">LIGHT</button><button id="bRun" class="mb hide">RUN</button><button id="bCrouch" class="mb hide">CROUCH</button><button id="bNote" class="mb hide">NOTE</button><button id="bBreath" class="mb hide">HOLD<br>BREATH</button>
+  <button id="bPause" class="mb">II</button>
+</div>
+
+<div id="camui" class="hide"><span id="camlbl"></span><em>● REC</em><button id="camBack"></button></div>
+<div id="idcard" class="hide"><canvas id="idpic" width="84" height="104"></canvas><div id="idtxt"></div></div>
+<div id="door" class="hide"><div class="in">
+  <div id="dhead"><span id="dname"></span><span id="dbud"></span></div>
+  <div id="dlog"></div><div id="dacts"></div>
+</div></div>
+<div id="mark" class="hide"></div>
+
+<div id="card"><h3 id="cardT"></h3><p id="cardP"></p></div>
+
+<div id="title" class="screen">
+  <div id="langSw"><button data-l="0">English</button><button data-l="1">日本語</button></div>
+  <h1>DON'T <b>OPEN</b><br>THE DOOR</h1>
+  <div class="tag">Not everyone who knocks is human.</div>
+  <div id="menu"></div>
+</div>
+<div id="ver">v2.0</div>
+<div id="modal" class="screen hide" style="background:rgba(0,0,0,.72);z-index:60"><div class="sheet" id="sheet"></div></div>
+<div id="ending" class="screen hide" style="background:#000;z-index:55"><div class="sheet" style="border:0;background:transparent" id="endSheet"></div></div>
